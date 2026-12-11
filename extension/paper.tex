@@ -1,0 +1,119 @@
+\documentclass{article}
+\usepackage{microtype,amsmath,amssymb,booktabs,graphicx}
+\usepackage[hypertexnames=false,hidelinks]{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+% Use the camera-ready layout without a conference acceptance notice.
+\usepackage[accepted]{icml2022}
+\usepackage{doi}
+\hypersetup{pdfsubject={Research extension to the Waveform Dataset Project}}
+\graphicspath{{build/noise-extension/paper/}}
+\input{build/noise-extension/paper/results.tex}
+\setcounter{dbltopnumber}{2}
+\renewcommand{\dbltopfraction}{.79}
+
+\icmltitlerunning{Noise Coordinates and Exact Search on Waveform}
+
+\begin{document}
+\twocolumn[
+\icmltitle{Noise Coordinates and Exact Nearest-Neighbor Search on Waveform}
+\begin{center}
+Research extension to the Waveform Dataset Project
+\end{center}
+\icmlkeywords{Waveform, nearest-neighbor classification, exact search, KD-trees}
+\vskip 0.1in
+]
+
+\begin{abstract}
+The Waveform generator concentrates class information in a known two-dimensional affine plane, but Euclidean nearest-neighbor search uses all observed coordinates. I progressively restore the orthogonal residual coordinates and pair each noise level with a distance-preserving rotation. On the fixed holdout, all-prototype 1-NN accuracy was \LowAccuracy{} in the template plane and \FullAccuracy{} in the full representation. Direct condensation retained \LowPrototypes{} and \FullPrototypes{} prototypes, respectively. In the full representation, rotating the coordinates increased the mean fraction of training distances evaluated by the same exact KD-tree from \FullAligned{} to \FullRotated{} without changing the exact distances. At an intermediate noise level, rotation reduced this fraction. The two controls distinguish the effect of irrelevant coordinates on the metric from the effect of coordinate orientation on the index.
+\end{abstract}
+
+\section{Research question and related work}
+The UCI Waveform benchmark records 21 measurements of a noisy signal \citep{waveform}. In a study of discriminant bases, \citet{marchand2013} show a low-dimensional view in which the classes follow intersecting line segments. I use the known templates to identify noise coordinates independently of any fitted model.
+
+\citet{vempala2012} analyzes how a change of basis can alter cell contraction in a randomized KD-tree. The theorem does not bound exact query time. I use rotation as an empirical control, leaving the median split rule unchanged. Restoring noise changes distances. Rotating a fixed representation preserves them and tests sensitivity to the split axes alone.
+
+\section{Signal and residual coordinates}
+Let $h_1,h_2,h_3\in\mathbb R^{21}$ be triangular templates with entries $h_j(t)=\max\{6-|t-c_j|,0\}$ for $t=1,\ldots,21$ and $c=(7,11,15)$. The generator draws $X=U h_a+(1-U)h_b+\varepsilon$ with a class-dependent pair $(a,b)$, $U$ uniform on $[0,1]$, and independent $\varepsilon\sim\mathcal N(0,I)$ \citep[Sec.~4]{marchand2013}.
+
+Let $Q_s$ span $h_2-h_1$ and $h_3-h_1$ with orthonormal columns, and let $Q_n$ complete that basis. Define
+\[
+ S=Q_s^\top(X-h_1),\qquad N=Q_n^\top(X-h_1),
+\]
+The noiseless part of $X-h_1$ projects to zero in $N$. The orthogonal Gaussian projections are independent, so the conditional density factors as
+\[
+ p(S,N\mid C)=p(S\mid C)p(N).
+\]
+Hence $p(C\mid S,N)=p(C\mid S)$. This is a property of the continuous generator, not an assertion that the rounded archive values have exact conditional independence. Nor does it imply that nearest-neighbor identities are preserved on discarding $N$.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{waveform-signal-and-residual.pdf}
+  \caption{One observed wave and its decomposition in measurement coordinates. The center trace reconstructs the wave from the affine template plane. The residual is the observed wave minus that reconstruction. The traces share an amplitude scale. Example: dataset row \ExampleRow{} (class \ExampleClass{}), selected at the lower median of squared residual energy among training waves.}
+  \label{fig:waveform}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{classification-transitions.pdf}
+  \caption{Paired classification outcomes on the same held-out waves. (a) Counts of correct and incorrect 1-NN predictions in the template plane (rows) and after restoring all residual coordinates (columns). (b) Recall by class for these two endpoint representations. Both conditions use all training rows.}
+  \label{fig:prediction}
+\end{figure*}
+
+\section{Experimental protocol}
+I use the original stratified seed-\SplitSeed{} split of \TrainCount{} training and \TestCount{} test waves. Neither projection nor rotation uses labels or test statistics. I keep both template-plane coordinates (Figure~\ref{fig:waveform}) and append $m\in\{0,1,2,4,8,12,19\}$ residual coordinates at their observed scale. I draw \PathCount{} nested inclusion orders and list selected coordinates in the same basis order, so the endpoints do not depend on inclusion order. All 21 coordinates preserve the original Euclidean distances. \emph{Signal-first} refers to this basis with the template coordinates first, not to the original measurement axes.
+
+At every level and path I record held-out 1-NN accuracy with all training rows and after direct Hart-style condensation \citep{hart1968}. Condensation uses only the training rows, with the same seeded row traversal throughout. There is no editing step and $k=1$ is fixed. The all-residual classifier is a negative control. For the all-prototype contrast between the two endpoints, I resample the same test queries for both predictions in \BootstrapCount{} paired bootstrap draws.
+
+For each representation I build the same cyclic-axis median KD-tree with leaf size \LeafCount{} before and after a random orthogonal rotation. I draw each rotation by sign-corrected QR of an independent standard Gaussian matrix. I check that distances agree across orientations and verify each tree answer against exhaustive search in its representation. Search work is the mean fraction of training vectors whose full distance is computed per query. It excludes split-plane checks and does not measure runtime.
+
+\section{Results}
+\paragraph{Restoring the residual coordinates.}
+From zero to all 19 residual coordinates, all-prototype accuracy changed by \AccuracyChange{} percentage points (paired 95\% interval \AccuracyInterval{}). The net change reflects \CorrectToWrong{} predictions that became incorrect and \WrongToCorrect{} that became correct (Figure~\ref{fig:prediction}). The residual-only classifier scored \NoiseOnly{}. Direct condensation retained more prototypes with all residual coordinates, and its held-out accuracy fell from \LowCondensed{} to \FullCondensed{} (Table~\ref{tab:endpoints}).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{query-work-distributions.pdf}
+  \caption{Changes in exact search work for individual held-out waves at eight and 19 residual coordinates, on common axes and with five-percentage-point bins. For each query, I subtract the fraction of training distances evaluated in the signal-first basis from the fraction in the rotated basis, then average the paired differences across \PathCount{} paths. Negative values mean fewer evaluations after rotation. Exact ties are counted in the side summaries only.}
+  \label{fig:search}
+\end{figure*}
+
+\paragraph{Changing orientation without changing distances.}
+The rotated tree returned the same nearest distances throughout. Rotation changed the average fraction of training distances evaluated by \MidRotation{} percentage points at eight residual coordinates and by \FullRotation{} points at 19. This reversal was not confined to a few queries. Rotation reduced mean work for \EightFewer{} of the \TestCount{} queries at eight coordinates, but increased it for \FullMore{} at 19 (Figure~\ref{fig:search}). These are changes in distance evaluations, not per-query speedups.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Endpoint results. Accuracy, prototype count, and distance work use the full holdout. Latencies are an illustrative comparison for the first path and rotation only.}
+  \label{tab:endpoints}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    & \multicolumn{2}{c}{Noise coordinates} \\
+    \cmidrule(l){2-3}
+    Quantity & 0 & 19 \\
+    \midrule
+    1-NN accuracy, all rows & \LowAccuracy & \FullAccuracy \\
+    1-NN accuracy, condensed & \LowCondensed & \FullCondensed \\
+    Prototypes retained & \LowPrototypes & \FullPrototypes \\
+    Distance work, signal-first & \LowAligned & \FullAligned \\
+    Distance work, rotated & \LowRotated & \FullRotated \\
+    Median query, signal-first ($\mu$s) & \LowTimeAligned & \FullTimeAligned \\
+    Median query, rotated ($\mu$s) & \LowTimeRotated & \FullTimeRotated \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Timing and scope.}
+Endpoint timing uses the uninstrumented tree, the first \TimedQueries{} held-out queries, and \TimingRepeats{} warmed serial passes per orientation on \Platform{} with Python \PythonVersion{}. The rotated time includes transforming each query. Neither value includes building the index. Timing is illustrative rather than an estimate averaged over all rotations or an alternative to the distance-work curves.
+
+\section{Discussion}
+The projection and rotation answer distinct questions. Under the generator, removing the residual coordinates discards no class information, but it changes the finite-sample neighborhood. A rotation leaves that neighborhood intact and can still make exact search do substantially different work. Together, the two controls explain why a change to the input representation need not have the same effect on classification and on indexing.
+
+The findings concern one fixed split, one noise model, and one implementation of cyclic-axis KD-tree search. The path ranges describe sensitivity to the chosen coordinate orderings and rotations, and the paired interval describes test-query variation for the two fixed endpoints. Neither measures training-split variation. The signal plane uses documented generator information that may be unavailable in observational datasets. The measured rotation effect should not be read as a general recommendation about using random rotations or as a test of Vempala's cell-contraction theorem.
+
+\paragraph{Reproducibility.}
+The companion notebook contains the derivation, results by noise level, and the per-query changes keyed by original dataset row. The fixed seeds, inclusion orders, reference metrics, and paired query records are archived alongside the paper sources.
+
+\bibliographystyle{icml2022}
+\bibliography{extension/references}
+\end{document}

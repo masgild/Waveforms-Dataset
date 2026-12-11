@@ -7,6 +7,9 @@ I test how fewer prototypes and fewer minority-class examples affect k-NN, and c
 - [Waveform k-NN experiments paper](waveform-knn-experiments-paper.pdf)
 - [Waveform k-NN experiments notebook](waveform-knn-experiments-notebook.ipynb)
 - [Reference results](results/metrics.json)
+- [Waveform noise and exact search paper](extension/waveform-noise-and-exact-search-paper.pdf)
+- [Waveform noise and exact search notebook](extension/waveform-noise-and-exact-search-notebook.ipynb)
+- [Extension reproduction instructions](extension/README.md)
 
 ## Reference findings (seed 42)
 
